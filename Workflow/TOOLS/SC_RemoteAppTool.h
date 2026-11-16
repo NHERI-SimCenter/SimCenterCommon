@@ -56,6 +56,7 @@ public slots:
   void uploadDirReturn(bool);
   void startJobReturn(QString);
 
+  void onRunLocalPressed();  
   void onGetRemoteButtonPressed();
   void processResults(QString &);
   void setAppNameReport(QString text);
@@ -101,6 +102,8 @@ private:
   RemoteJobManager *theJobManager;
 
   bool includeLocalRun;
+  QDialog *theEnclosingDialog;
+  
 };
 
 #endif // SC_RemoteAppTool_H

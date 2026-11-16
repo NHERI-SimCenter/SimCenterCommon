@@ -25,6 +25,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <GoogleAnalytics.h>
+#include <QMessageBox.h>
 
 
 SC_RemoteAppTool::SC_RemoteAppTool(QString appName,
@@ -37,7 +38,7 @@ SC_RemoteAppTool::SC_RemoteAppTool(QString appName,
 				   bool localRun)
   :SimCenterAppWidget(), theApp(theEnclosedApp), theService(theRemoteService),
    tapisAppName(appName), tapisAppVersion(appVersion), appNameReport(appName), machine(hpcMachine),
-  queus(theQueus), theMachine(0), includeLocalRun(localRun)
+  queus(theQueus), theMachine(0), includeLocalRun(localRun), theEnclosingDialog(enclosingDialog)
 {
 
   this->initialize(enclosingDialog);
@@ -52,7 +53,7 @@ SC_RemoteAppTool::SC_RemoteAppTool(QString appName,
 				   QDialog *enclosingDialog,
 				   bool localRun)
   :SimCenterAppWidget(), theApp(theEnclosedApp), theService(theRemoteService),
-   tapisAppName(appName), tapisAppVersion(appVersion), theMachine(machine), includeLocalRun(localRun)
+   tapisAppName(appName), tapisAppVersion(appVersion), theMachine(machine), includeLocalRun(localRun), theEnclosingDialog(enclosingDialog)
 {
   this->initialize(enclosingDialog);
 }
@@ -84,7 +85,7 @@ SC_RemoteAppTool::initialize(QDialog *enclosingDialog) {
     QPushButton *runLocalButton = new QPushButton("RUN");
     theButtonLayout->addWidget(runLocalButton,0,numCol++);    
     connect(runLocalButton,&QPushButton::clicked,
-	    this, &SC_RemoteAppTool::runLocalPressed);
+	    this, &SC_RemoteAppTool::onRunLocalPressed);
   }
   
   theButtonLayout->addWidget(runRemoteButton,0,numCol++);
@@ -663,6 +664,8 @@ SC_RemoteAppTool::uploadDirReturn(bool result)
     fileInputs.append(inputs);
     job["fileInputs"]=fileInputs;          
 
+    qDebug() << "SC_RemoteAppTool: job: " << job;
+    
     //
     // now remove the tmp directory
     //
@@ -686,7 +689,15 @@ SC_RemoteAppTool::startJobReturn(QString result)
 
   disconnect(theService,SIGNAL(startJobReturn(QString)), nullptr, nullptr);      
   Q_UNUSED(result);
-  submitButton->setEnabled(true);      
+  submitButton->setEnabled(true);
+
+  QMessageBox::information(
+    this,
+    "Job Submitted",
+    "The job has been successfully submitted for remote execution. You can monitor Job Progress in DesignSafe portal"
+   );
+  
+  theEnclosingDialog->close();
 }
 
 
@@ -768,7 +779,11 @@ SC_RemoteAppTool::setFilesToDownload(QStringList filesToDownload, bool unzipZip)
 }
 
 	     
-
+void
+SC_RemoteAppTool::onRunLocalPressed() {
+  
+  emit runLocalPressed();
+}
 
 
 
