@@ -620,12 +620,8 @@ SimCenterPreferences::savePreferences(bool) {
 
     settingsCommon.setValue("allocation", allocation->text().trimmed());
     
-#ifdef USE_SIMCENTER_PYTHON
     settingsApp.setValue("pythonExePath", python->text().trimmed());
-#else
-    settingsApp.setValue("pythonExePath", python->text().trimmed());
-    qDebug() << "reset: pythonExePath: " << python->text().trimmed();
-#endif
+    qDebug() << "save settingsApp: pythonExePath: " << python->text().trimmed();
 
     settingsApp.setValue("version", currentVersion);
     settingsApp.setValue("appDir", appDir->text().trimmed());
@@ -674,10 +670,10 @@ SimCenterPreferences::resetPreferences(bool) {
     QString pythonPath = this->getDefaultPython();
     python->setText(pythonPath);
     
-#ifdef USE_SIMCENTER_PYTHON    
     settingsApplication.setValue("pythonExePath", pythonPath);
-#else
-    settingsApplication.setValue("pythonExePath", pythonPath);
+#ifdef USE_SIMCENTER_PYTHON
+    settingsApplication.setValue("customPython", false);
+    customPythonCheckBox->setChecked(false);
 #endif
 
     QString currentVersion = QCoreApplication::applicationVersion();
@@ -974,6 +970,13 @@ SimCenterPreferences::getPython(void) {
     }
 
 #ifdef USE_SIMCENTER_PYTHON
+    // Custom unchecked: always use the default (bundled) python
+    if (!settingsApplication.value("customPython", false).toBool()) {
+        pythonPath = this->getDefaultPython();
+        qDebug() << "SimCenterPreferences::getPython - default: " << pythonPath;
+        return pythonPath;
+    }
+
     QVariant  pythonPathVariant = settingsApplication.value("pythonExePath");
     if (!pythonPathVariant.isValid()) {
             pythonPath = this->getDefaultPython();
@@ -992,6 +995,7 @@ SimCenterPreferences::getPython(void) {
 #endif
     
     qDebug() << "SimCenterPreferences::getPython: " << pythonPathVariant.toString();
+    
     return pythonPathVariant.toString();
 }
 
