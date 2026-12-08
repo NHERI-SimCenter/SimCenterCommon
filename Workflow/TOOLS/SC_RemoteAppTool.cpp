@@ -25,7 +25,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <GoogleAnalytics.h>
-#include <QMessageBox.h>
+#include <QMessageBox>
 
 
 SC_RemoteAppTool::SC_RemoteAppTool(QString appName,
