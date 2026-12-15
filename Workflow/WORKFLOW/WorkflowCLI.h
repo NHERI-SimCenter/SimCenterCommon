@@ -1,5 +1,6 @@
 #include <unordered_map>
 #include <string>
+#include <QString>
 
 class QVariant;
 class MainWindowWorkflowApp;
@@ -19,6 +20,8 @@ private:
     void resetConfiguration(void);
 
     bool reset_config = true;
+    QString outputFile;        // --output: file the app writes (as File->Save) after the run
+    int timeoutSeconds = 0;    // --timeout: give up on the run after this many seconds (0 = none)
     MainWindowWorkflowApp* window;
     WorkflowAppWidget* inputApp;
 
