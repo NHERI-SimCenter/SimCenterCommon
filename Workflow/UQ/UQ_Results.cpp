@@ -328,13 +328,8 @@ UQ_Results::setResultWidget(UQ_Results *result) {
 void
 UQ_Results::clear(void) {
 
-//    if (resultWidget != NULL) {
-//        layout->removeWidget(resultWidget);
-//        delete resultWidget;
-//        resultWidget = 0;
-//    }
-
-    for (int i =0; i<layout->count();i++) {
-        layout->removeItem(layout->itemAt(i));
-    }
+    // the container keeps its result widget, it just tells it to clear its data;
+    // the results widgets override this method to clear their own data
+    if (resultWidget != 0)
+        resultWidget->clear();
 }

@@ -108,13 +108,12 @@ CustomUQ_Results::~CustomUQ_Results()
 void CustomUQ_Results::clear(void)
 {
     // delete any existing widgets
-    int count = tabWidget->count();
-    if (count > 0) {
-        for (int i=0; i<count; i++) {
-            QWidget *theWidget = tabWidget->widget(count);
-            delete theWidget;
-        }
+    while (tabWidget->count() > 0) {
+        QWidget *theWidget = tabWidget->widget(0);
+        tabWidget->removeTab(0);
+        delete theWidget;
     }
+    theNames.clear();
     theHeadings.clear();
     theMeans.clear();
     theStdDevs.clear();

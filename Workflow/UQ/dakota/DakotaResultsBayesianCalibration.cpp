@@ -146,8 +146,18 @@ void DakotaResultsBayesianCalibration::clear(void)
     delete res;
     */
 
+    while (tabWidget->count() > 0) {
+        QWidget *theWidget = tabWidget->widget(0);
+        tabWidget->removeTab(0);
+        delete theWidget;
+    }
     tabWidget->clear();
     //dakotaText->clear();
+    theNames.clear();
+    theMeans.clear();
+    theStdDevs.clear();
+    theDataTable = NULL;
+    dakotaText = NULL;
 }
 
 

@@ -139,6 +139,8 @@ void SimCenterUQResultsPLoM::clear()
     save_spreadheet.clear();
     label.clear();
     best_fit_instructions.clear();
+
+    jsonObj = QJsonObject();
 }
 
 

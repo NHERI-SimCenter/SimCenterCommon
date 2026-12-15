@@ -53,8 +53,16 @@ DakotaResultsOptimization::~DakotaResultsOptimization()
 
 void DakotaResultsOptimization::clear(void)
 {
+    while (tabWidget->count() > 0) {
+        QWidget *theWidget = tabWidget->widget(0);
+        tabWidget->removeTab(0);
+        delete theWidget;
+    }
     tabWidget->clear();
+    theNames.clear();
+    theBestValues.clear();
     theDataTable = NULL;
+    dakotaText = NULL;
 }
 
 bool
