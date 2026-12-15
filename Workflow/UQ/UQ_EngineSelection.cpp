@@ -335,6 +335,23 @@ void UQ_EngineSelection::methodSelectionChanged(QString methodName)
     inMethodSelectionChanged = false;
 }
 
+bool
+UQ_EngineSelection::inputFromJSON(QJsonObject &jsonObject) {
+
+  bool result = SimCenterAppSelection::inputFromJSON(jsonObject);
+
+  //
+  // the engines emit onUQ_MethodUpdated in their inputFromJSON before they switch to
+  // the method read, so the RV defaults (class, e.g. "Design" for calibration) set as a
+  // result are those of the previously selected method; set them again for the method read
+  //
+
+  if (theCurrentEngine != 0)
+    theCurrentEngine->setRV_Defaults();
+
+  return result;
+}
+
 void
 UQ_EngineSelection::setRV_Defaults() {
     return theCurrentEngine->setRV_Defaults();

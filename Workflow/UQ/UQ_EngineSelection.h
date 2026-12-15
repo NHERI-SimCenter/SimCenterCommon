@@ -62,6 +62,7 @@ class UQ_EngineSelection : public  SimCenterAppSelection
   int getNumParallelTasks(void);
   UQ_Engine *getCurrentEngine();
   void setRV_Defaults();
+  bool inputFromJSON(QJsonObject &jsonObject);
   
  signals:
 
