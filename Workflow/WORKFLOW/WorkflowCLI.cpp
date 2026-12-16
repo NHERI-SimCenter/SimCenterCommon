@@ -1,3 +1,36 @@
+/*
+ * WorkflowCLI - run a SimCenter app (quoFEM, EE-UQ, PBE, ...) from the command line
+ *
+ *   <app> [options] <input.json>          (<app> --help for the options)
+ *   e.g.  EE_UQ -t 1200 -o run.json Examples/eeuq-0001/src/input.json
+ *
+ * Used by the CI (.github/workflows/build.yml in each app) to run the examples in
+ * Examples/ExamplesCI.txt through the real app; run.json is then checked against
+ * Examples/<ex>/out/runSave.json by SimCenterBackendApplications/test/testUQ/compareUQResults.py
+ *
+ * What it does (the app's main() creates it when given any arguments, before showing a window):
+ *   1. --config/-c and --persist-config/-C set preferences (QSettings) for this run (-c is
+ *      undone at the end). Paths to the tools can also come from the environment:
+ *      SIMCENTER_PYTHON, SIMCENTER_OPENSEES, SIMCENTER_DAKOTA, SIMCENTER_BACKEND and
+ *      SIMCENTER_WORKDIR override the preferences (see SimCenterPreferences.cpp)
+ *   2. loads <input.json> just as File->Open does (WorkflowAppWidget::loadFile)
+ *   3. presses Run (local) and waits in an event loop until the app emits sendLocalRunComplete;
+ *      with -t, gives up after that many seconds
+ *   4. writes the app's json, just as File->Save does, to the -o file: the input plus the
+ *      results tab ("uqResults")
+ *   5. returns an exit code:
+ *        0  run produced results (uqResults.resultType set and not "NONE")
+ *        1  no results: the input could not be loaded, or the run failed
+ *        3  timeout: sendLocalRunComplete never came within -t seconds
+ *        4  could not write the -o file
+ *
+ * What the app must provide for this to work (missing in an app = no results or a hang):
+ *   - relay LocalApplication's runComplete as sendLocalRunComplete, and emit it also on the
+ *     early returns of setUpForApplicationRun, or the CLI waits until the timeout
+ *   - its outputToJSON must write the results widget's json into "uqResults", and its
+ *     inputFromJSON/clear must load/clear it, or a good run is reported as having no results
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
