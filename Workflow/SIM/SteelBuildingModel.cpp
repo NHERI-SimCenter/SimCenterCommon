@@ -1466,14 +1466,15 @@ void SteelBuildingModel::setDefaultValues(void)
     this->updateMemberDepthSpreadSheet(defaultMemberSizes);
     this->updateLoadingSpreadSheet(defaultLoadingSizes);
 
-    GeneralInformationWidget *theGI = GeneralInformationWidget::getInstance();
-
+    // emit rather than set the GI directly: the constructor connects these signals only after
+    // calling this, so creating a SteelBuildingModel (e.g. the SIM_Selection clone made for each
+    // MultiModel tab when a file is loaded) no longer overwrites the GI stories/height/dimensions
     auto buildingHeight = 13.0 + static_cast<double>(numFloors-1)*13.0;
     auto buildingWidth = 30.0*4.0;
     auto buildingDepth = 30.0*4.0;
 
-    theGI->setNumStoriesAndHeight(numFloors, buildingHeight);
-    theGI->setBuildingDimensions(buildingWidth, buildingDepth, buildingWidth*buildingDepth);
+    emit numStoriesOrHeightChanged(numFloors, buildingHeight);
+    emit buildingDimensionsChanged(buildingWidth, buildingDepth, buildingWidth*buildingDepth);
 
     // InputWidgetOpenSeesAnalysis *theOSWidget = InputWidgetOpenSeesAnalysis::getInstance();
 
