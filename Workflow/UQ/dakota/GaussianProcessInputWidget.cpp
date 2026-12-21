@@ -139,16 +139,16 @@ bool GaussianProcessInputWidget::inputFromJSON(QJsonObject &jsonObject)
        && (jsonObject.contains("trainingMethod"))
        && (jsonObject.contains("samplingSeed"))
        && (jsonObject.contains("samplingMethod"))
-       && (jsonObject.contains("samplingSurfaceMethod"))
+       && (jsonObject.contains("surrogateSurfaceMethod"))
        && (jsonObject.contains("samplingSamples")) ) {
 
-    int samples=jsonObject["trainiingSamples"].toInt();
+    int samples=jsonObject["trainingSamples"].toInt();
     int seed=jsonObject["trainingSeed"].toInt();
     trainingNumSamples->setText(QString::number(samples));
     trainingSeed->setText(QString::number(seed));
 
     int samples2=jsonObject["samplingSamples"].toInt();
-    double seed2=jsonObject["samplingSeed"].toDouble();
+    int seed2=jsonObject["samplingSeed"].toInt();
     samplingNumSamples->setText(QString::number(samples2));
     samplingSeed->setText(QString::number(seed2));
 
@@ -173,7 +173,7 @@ bool GaussianProcessInputWidget::inputFromJSON(QJsonObject &jsonObject)
     else
         text = "Gaussian Process";
 
-    surrogateSurfaceModel->setCurrentIndex(surrogateSurfaceModel->findText(method2));
+    surrogateSurfaceModel->setCurrentIndex(surrogateSurfaceModel->findText(text));
 
     result = true;
   }
