@@ -3,22 +3,77 @@
 
 #include <qgsmapcanvas.h>
 #include <qgsvectorlayer.h>
-#include <qgsappmaptools.h>
 #include <qgsmaptool.h>
 #include <qgslayertreeview.h>
 #include <qgslayertree.h>
 #include <qgslayertreemodel.h>
 #include <qgslayertreelayer.h>
 #include <qgisapp.h>
-#include <qgsadvanceddigitizingdockwidget.h>
-#include <qgsapplayertreeviewmenuprovider.h>
-#include <qgsmaptoolcapture.h>
+#include <qgslayertreeviewdefaultactions.h>
+#include <qgsmaptoolidentifyaction.h>
+#include <qgsmaptoolpan.h>
 #include <qgsmaptoolselect.h>
 #include <qgsmaptoolselectionhandler.h>
 
+#include <QMenu>
 #include <QVBoxLayout>
 #include <QToolButton>
 #include <QSplitter>
+
+namespace
+{
+
+// Right-click menu for the legend, built from the public QGIS actions
+class LegendMenuProvider : public QgsLayerTreeViewMenuProvider
+{
+public:
+    LegendMenuProvider(QgsLayerTreeView *view, QgsMapCanvas *canvas) : view(view), canvas(canvas) {}
+
+    QMenu *createContextMenu() override
+    {
+        auto menu = new QMenu;
+        auto actions = view->defaultActions();
+        auto node = view->currentNode();
+
+        if (node == nullptr)
+        {
+            menu->addAction(actions->actionAddGroup(menu));
+            return menu;
+        }
+
+        if (QgsLayerTree::isGroup(node))
+        {
+            menu->addAction(actions->actionZoomToGroup(canvas, menu));
+            menu->addAction(actions->actionAddGroup(menu));
+        }
+        else
+        {
+            menu->addAction(actions->actionZoomToLayers(canvas, menu));
+
+            if (qobject_cast<QgsVectorLayer *>(view->currentLayer()))
+            {
+                menu->addAction(actions->actionZoomToSelection(canvas, menu));
+                menu->addAction(actions->actionShowFeatureCount(menu));
+            }
+        }
+
+        menu->addSeparator();
+        menu->addAction(actions->actionMoveToTop(menu));
+        menu->addAction(actions->actionMoveToBottom(menu));
+        menu->addAction(actions->actionGroupSelected(menu));
+        menu->addSeparator();
+        menu->addAction(actions->actionRenameGroupOrLayer(menu));
+        menu->addAction(actions->actionRemoveGroupOrLayer(menu));
+
+        return menu;
+    }
+
+private:
+    QgsLayerTreeView *view;
+    QgsMapCanvas *canvas;
+};
+
+}
 
 SimCenterMapcanvasWidget::SimCenterMapcanvasWidget(const QString &name, QGISVisualizationWidget *mainVisWidget) : theVisualizationWidget(mainVisWidget)
 {
@@ -61,7 +116,7 @@ SimCenterMapcanvasWidget::SimCenterMapcanvasWidget(const QString &name, QGISVisu
 
     auto qGISApp = theVisualizationWidget->getQgis();
 
-    legendTreeView->setMenuProvider( new QgsAppLayerTreeViewMenuProvider(legendTreeView, thisMapCanvas));
+    legendTreeView->setMenuProvider( new LegendMenuProvider(legendTreeView, thisMapCanvas));
 
     connect( legendTreeView, &QAbstractItemView::clicked, this, &SimCenterMapcanvasWidget::layerTreeViewClicked );
     connect( legendTreeView, &QAbstractItemView::doubleClicked, qGISApp, &QgisApp::layerTreeViewDoubleClicked );
@@ -93,30 +148,19 @@ SimCenterMapcanvasWidget::SimCenterMapcanvasWidget(const QString &name, QGISVisu
     mainWidget->addWidget(legendTreeView);
     mainWidget->addWidget(thisMapCanvas);
 
-    auto advancedDigitizingDockWidget = new QgsAdvancedDigitizingDockWidget(thisMapCanvas, this);
-    mMapTools = std::make_unique<QgsAppMapTools>(thisMapCanvas, advancedDigitizingDockWidget);
-    advancedDigitizingDockWidget->close();
-    advancedDigitizingDockWidget->setVisible(false);
-
-    auto captureTools = mMapTools->captureTools();
-
-    for ( QgsMapToolCapture *tool : captureTools )
+    auto makeSelectTool = [this](QgsMapToolSelectionHandler::SelectionMode mode)
     {
-        if (tool->supportsTechnique(Qgis::CaptureTechnique::CircularString))
-            tool->setCurrentCaptureTechnique(Qgis::CaptureTechnique::CircularString);
-        if (tool->supportsTechnique(Qgis::CaptureTechnique::Streaming))
-            tool->setCurrentCaptureTechnique(Qgis::CaptureTechnique::CircularString);
-    }
+        auto tool = new QgsMapToolSelect(thisMapCanvas);
+        tool->setSelectionMode(mode);
+        return tool;
+    };
 
-    auto simpleMapToolSelect = mMapTools->mapTool<QgsMapToolSelect>(QgsAppMapTools::SelectFeatures);
-    simpleMapToolSelect->setSelectionMode(QgsMapToolSelectionHandler::SelectSimple);
-
-
-    mMapTools->mapTool<QgsMapToolSelect>(QgsAppMapTools::SelectPolygon)->setSelectionMode(QgsMapToolSelectionHandler::SelectPolygon);
-    mMapTools->mapTool<QgsMapToolSelect>(QgsAppMapTools::SelectFreehand)->setSelectionMode(QgsMapToolSelectionHandler::SelectFreehand);
-
-    auto radiusMapToolSelect = mMapTools->mapTool<QgsMapToolSelect>( QgsAppMapTools::SelectRadius );
-    radiusMapToolSelect->setSelectionMode( QgsMapToolSelectionHandler::SelectRadius );
+    panTool = new QgsMapToolPan(thisMapCanvas);
+    identifyTool = new QgsMapToolIdentifyAction(thisMapCanvas);
+    selectFeaturesTool = makeSelectTool(QgsMapToolSelectionHandler::SelectSimple);
+    selectPolygonTool = makeSelectTool(QgsMapToolSelectionHandler::SelectPolygon);
+    selectFreehandTool = makeSelectTool(QgsMapToolSelectionHandler::SelectFreehand);
+    selectRadiusTool = makeSelectTool(QgsMapToolSelectionHandler::SelectRadius);
 
     //connect(this,&SimCenterMapcanvasWidget::handleSelectionFinished,radiusMapToolSelect,&QgsMapToolSelectionHandler::geometryChanged);
 
@@ -148,6 +192,18 @@ SimCenterMapcanvasWidget::SimCenterMapcanvasWidget(const QString &name, QGISVisu
     layout->addWidget(buttonHandle);
 
     mainWidget->setStretchFactor(1,2);
+}
+
+
+SimCenterMapcanvasWidget::~SimCenterMapcanvasWidget()
+{
+    // Delete the tools while the canvas they refer to still exists
+    delete panTool;
+    delete identifyTool;
+    delete selectFeaturesTool;
+    delete selectPolygonTool;
+    delete selectFreehandTool;
+    delete selectRadiusTool;
 }
 
 
@@ -204,43 +260,38 @@ QgsMapCanvas *SimCenterMapcanvasWidget::getMainCanvas() const
 
 void SimCenterMapcanvasWidget::enableSelectionTool(void)
 {
-    auto selectTool = mMapTools->mapTool(QgsAppMapTools::SelectFeatures);
-    thisMapCanvas->setMapTool(selectTool);
+    thisMapCanvas->setMapTool(selectFeaturesTool);
     thisMapCanvas->unsetCursor();
 }
 
 
 void SimCenterMapcanvasWidget::enableIdentifyTool(void)
 {
-    auto selectTool = mMapTools->mapTool(QgsAppMapTools::Identify);
-    thisMapCanvas->setMapTool(selectTool);
+    thisMapCanvas->setMapTool(identifyTool);
 }
 
 
 void SimCenterMapcanvasWidget::enablePolygonSelectionTool(void)
 {
-    auto selectTool = mMapTools->mapTool(QgsAppMapTools::SelectPolygon);
-    thisMapCanvas->setMapTool(selectTool);
+    thisMapCanvas->setMapTool(selectPolygonTool);
 }
 
 
 void SimCenterMapcanvasWidget::enableFreehandSelectionTool(void)
 {
-    auto selectTool = mMapTools->mapTool(QgsAppMapTools::SelectFreehand);
-    thisMapCanvas->setMapTool(selectTool);
+    thisMapCanvas->setMapTool(selectFreehandTool);
 }
 
 
 void SimCenterMapcanvasWidget::enableRadiusSelectionTool(void)
 {
-    auto selectTool = mMapTools->mapTool(QgsAppMapTools::SelectRadius);
-    thisMapCanvas->setMapTool(selectTool,true);
+    thisMapCanvas->setMapTool(selectRadiusTool,true);
 }
 
 
 void SimCenterMapcanvasWidget::enablePanTool(void)
 {
-    thisMapCanvas->setMapTool(mMapTools->mapTool(QgsAppMapTools::Pan));
+    thisMapCanvas->setMapTool(panTool);
 }
 
 

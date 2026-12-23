@@ -9,7 +9,33 @@ set(QGIS_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../QGIS")
 function(simcenter_add_qgis target)
 
   set(dir "${SC_QGIS_MODULE_DIR}")
-  
+
+  if(QGIS_ROOT)
+
+  # Prebuilt QGIS: every directory of the source headers, plus the generated ones
+  set(qgis_include_dirs "")
+  foreach(lib core gui app native analysis 3d plugins)
+    file(GLOB_RECURSE entries LIST_DIRECTORIES true "${QGIS_ROOT}/include/source/src/${lib}/*")
+    list(APPEND qgis_include_dirs "${QGIS_ROOT}/include/source/src/${lib}")
+    foreach(entry IN LISTS entries)
+      if(IS_DIRECTORY "${entry}")
+        list(APPEND qgis_include_dirs "${entry}")
+      endif()
+    endforeach()
+  endforeach()
+
+  target_include_directories(${target} PRIVATE
+    "${dir}"
+    "${QGIS_ROOT}/include/generated"
+    "${QGIS_ROOT}/include/generated/ui"
+    ${qgis_include_dirs}
+    "${QGIS_ROOT}/include/source/external"
+    "${QGIS_ROOT}/include/source/external/nmea"
+    ${QGIS_DEPS_INCLUDE_DIR}
+  )
+
+  else()
+
   target_include_directories(${target} PRIVATE
     "${dir}"
     "${QGIS_SOURCE_DIR}/external/nmea"
@@ -75,6 +101,8 @@ function(simcenter_add_qgis target)
     "${QGIS_SOURCE_DIR}/build/vcpkg_installed/arm64-osx/include"
     "${QGIS_SOURCE_DIR}/build/vcpkg_installed/x64-windows/include"
   )
+
+  endif()
 
   set(SOURCES
         "${dir}/QGISVisualizationWidget.cpp"

@@ -111,6 +111,9 @@ public:
 
     void removeLayer(QgsMapLayer* layer);
 
+    // cancel and wait for any in-progress render on all map canvases
+    void stopAllRendering(void);
+
     SimCenterMapcanvasWidget* getMapViewWidget(const QString& name);
 
     void markDirty();
