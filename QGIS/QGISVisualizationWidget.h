@@ -118,6 +118,9 @@ public:
 
     void markDirty();
   
+    // message for when coordinates cannot be converted between two coordinate systems (QgsCsException)
+    static QString transformErrorMessage(const QString& name);
+
     void zoomToFullExtent(void);    
     void zoomToExtent(QgsRectangle zoomRectangle);
     void zoomToActiveLayer(void);

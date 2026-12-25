@@ -55,6 +55,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <qgslayertreeview.h>
 #include <qgisapp.h>
 #include <qgsmaplayer.h>
+#include <qgsexception.h>
 #include <qgslayertree.h>
 #include <qgslayertreemodel.h>
 #include <qgslayertreenode.h>
@@ -404,6 +405,13 @@ void QGISVisualizationWidget::turnOnSelectionTool()
   qgis->actionSelect()->trigger();
 }
 
+QString QGISVisualizationWidget::transformErrorMessage(const QString& name)
+{
+    return "Error, could not convert the coordinates of " + name + ". The files needed for its coordinate system "
+           "may not be on this computer. Connect to the internet so that they can be downloaded, then restart and try again.";
+}
+
+
 void QGISVisualizationWidget::zoomToFullExtent(void)
 {
     auto mapCanvas = qgis->mapCanvas();
@@ -424,7 +432,12 @@ void QGISVisualizationWidget::zoomToExtent(QgsRectangle zoomRectangle)
     QgsCoordinateReferenceSystem src("EPSG:4326");
     if (src != canvasCrs) {
         QgsCoordinateTransform transform(src, canvasCrs, QgsProject::instance());
-        zoomRectangle = transform.transformBoundingBox(zoomRectangle);
+        try {
+            zoomRectangle = transform.transformBoundingBox(zoomRectangle);
+        } catch (const QgsCsException &) {
+            this->errorMessage(transformErrorMessage("the area to zoom to"));
+            return;
+        }
     }
 #endif
     mapCanvas->setExtent(zoomRectangle);
@@ -454,9 +467,13 @@ void QGISVisualizationWidget::zoomToActiveLayer(void)
     QgsCoordinateTransform transform(srcCrs, destCrs, QgsProject::instance());
 
     // Transform the extent from EPSG 4326 to EPSG 3857
-    QgsRectangle extent3857 = transform.transform(extent);
-
-    mapCanvas->setExtent(extent3857);
+    try {
+        QgsRectangle extent3857 = transform.transform(extent);
+        mapCanvas->setExtent(extent3857);
+    } catch (const QgsCsException &) {
+        this->errorMessage(transformErrorMessage("layer " + activeLayer->name()));
+        return;
+    }
     
     mapCanvas->refresh();
 }
@@ -1638,7 +1655,12 @@ void QGISVisualizationWidget::zoomToLayer(QgsMapLayer* layer)
       auto canvasCrs = qgis->mapCanvas()->mapSettings().destinationCrs();
       if (layer->crs() != canvasCrs) {
           QgsCoordinateTransform transform(layer->crs(), canvasCrs, QgsProject::instance());
-          extent = transform.transformBoundingBox(extent);
+          try {
+              extent = transform.transformBoundingBox(extent);
+          } catch (const QgsCsException &) {
+              this->errorMessage(transformErrorMessage("layer " + layer->name()));
+              return;
+          }
       }
       qgis->mapCanvas()->setExtent(extent);
 #else
@@ -1860,9 +1882,12 @@ QgsPointXY QGISVisualizationWidget::getPointFromScreenCoord(const QPoint& point,
     auto crs = QgsCoordinateReferenceSystem(QStringLiteral("EPSG:4326"));
     QgsCoordinateTransform ct(canvas->mapSettings().destinationCrs(), crs, canvas->mapSettings().transformContext());
 
-    const QgsPointXY transformedPoint = ct.transform( pointXY );
-
-    return transformedPoint;
+    try {
+        return ct.transform( pointXY );
+    } catch (const QgsCsException &) {
+        this->errorMessage(transformErrorMessage("the point on the map"));
+        return QgsPointXY();
+    }
 }
 
 
@@ -1871,7 +1896,13 @@ QgsPointXY QGISVisualizationWidget::getScreenCoordFromPoint(const QgsPointXY& po
     auto crs = QgsCoordinateReferenceSystem(QStringLiteral("EPSG:4326"));
     QgsCoordinateTransform ct(crs, canvas->mapSettings().destinationCrs(), canvas->mapSettings().transformContext());
 
-    const QgsPointXY transformedPoint = ct.transform(point);
+    QgsPointXY transformedPoint;
+    try {
+        transformedPoint = ct.transform(point);
+    } catch (const QgsCsException &) {
+        this->errorMessage(transformErrorMessage("the point on the map"));
+        return QgsPointXY();
+    }
 
     auto screenPointXY = canvas->mapSettings().mapToPixel().transform(transformedPoint);
 
@@ -1945,7 +1976,12 @@ int  QGISVisualizationWidget::joinLayers(const QgsVectorLayer* left, QgsVectorLa
         while (lhsFeatures.nextFeature(lhsFeat))
         {
             auto geom = lhsFeat.geometry();
-            geom.get()->transform(coordTrans);
+            try {
+                geom.get()->transform(coordTrans);
+            } catch (const QgsCsException &) {
+                errMsg = transformErrorMessage("layer " + left->name());
+                return -1;
+            }
             lhsFeat.setGeometry(geom);
             lhsFeatVec.push_back(lhsFeat);
         }
