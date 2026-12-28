@@ -40,7 +40,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include "PopUpWidget.h"
 #include "SimCenterMapcanvasWidget.h"
 #include "GISSelectable.h"
-#include <QPixMap>
+#include <QPixmap>
 #include <QPainter>
 #include <QLinearGradient>
 #include <QSplashScreen>
