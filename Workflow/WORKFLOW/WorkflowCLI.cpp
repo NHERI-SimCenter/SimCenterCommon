@@ -19,7 +19,8 @@
  *   4. writes the app's json, just as File->Save does, to the -o file: the input plus the
  *      results tab ("uqResults")
  *   5. returns an exit code:
- *        0  run produced results (uqResults.resultType set and not "NONE")
+ *        0  run produced results (WorkflowAppWidget::hasRunResults, default is
+ *           uqResults.resultType set and not "NONE")
  *        1  no results: the input could not be loaded, or the run failed
  *        3  timeout: sendLocalRunComplete never came within -t seconds
  *        4  could not write the -o file
@@ -28,7 +29,8 @@
  *   - relay LocalApplication's runComplete as sendLocalRunComplete, and emit it also on the
  *     early returns of setUpForApplicationRun, or the CLI waits until the timeout
  *   - its outputToJSON must write the results widget's json into "uqResults", and its
- *     inputFromJSON/clear must load/clear it, or a good run is reported as having no results
+ *     inputFromJSON/clear must load/clear it, or a good run is reported as having no results.
+ *     An app without uqResults, e.g. R2D, provides its own hasRunResults instead
  */
 
 #include <stdio.h>
@@ -111,6 +113,10 @@ WorkflowCLI::runLocal(void)
       QObject::connect(inputApp, &WorkflowAppWidget::sendLocalRunComplete, [=](void){this->resetConfiguration();});
     QObject::connect(inputApp, &WorkflowAppWidget::sendLocalRunComplete, &loop, &QEventLoop::quit);
 
+    // a run that fails while being set up completes before the loop starts, quit has no effect then
+    bool completed = false;
+    QObject::connect(inputApp, &WorkflowAppWidget::sendLocalRunComplete, &loop, [&completed]() { completed = true; });
+
     // safety net: some failures may never send sendLocalRunComplete
     if (timeoutSeconds > 0)
       QTimer::singleShot(timeoutSeconds*1000, &loop, [&loop]() { loop.exit(2); });
@@ -124,7 +130,7 @@ WorkflowCLI::runLocal(void)
     // exec() returns the results are in the app and can be written out
     //
 
-    int loopStatus = loop.exec();
+    int loopStatus = completed ? 0 : loop.exec();
     if (loopStatus == 2) {
       qStdErr("ERROR: run did not complete within %d seconds\n", timeoutSeconds);
       return 3;
@@ -148,13 +154,12 @@ WorkflowCLI::runLocal(void)
     // a failed run still completes, so success is judged on the results the app holds
     //
 
-    QJsonObject uqResults = json["uqResults"].toObject();
-    QString resultType = uqResults["resultType"].toString();
-    if (resultType.isEmpty() || resultType == QString("NONE")) {
+    if (!inputApp->hasRunResults(json)) {
       qStdErr("ERROR: run completed with no results\n");
       return 1;
     }
-    qStdErr("Run completed, results: %s\n", resultType.toUtf8().data());
+    QString resultType = json["uqResults"].toObject()["resultType"].toString();
+    qStdErr("Run completed, results: %s\n", resultType.isEmpty() ? "yes" : resultType.toUtf8().data());
     return 0;
 }
 

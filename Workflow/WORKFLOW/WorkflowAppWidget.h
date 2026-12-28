@@ -64,6 +64,10 @@ public:
     virtual void onExitButtonClicked() =0;
     virtual int getMaxNumParallelTasks() =0;
 
+    // true if the local run just finished gave results, WorkflowCLI uses it for the exit code.
+    // appJSON is what outputToJSON wrote after the run; default looks for uqResults in it
+    virtual bool hasRunResults(const QJsonObject &appJSON) const;
+
     virtual int createCitation(QJsonObject &citationToAddTo, QString citeFile);  
   
     MainWindowWorkflowApp *getTheMainWindow() const;

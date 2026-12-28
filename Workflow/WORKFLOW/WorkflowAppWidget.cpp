@@ -95,6 +95,13 @@ ProgramOutputDialog *WorkflowAppWidget::getProgressDialog()
 }
 
 
+bool WorkflowAppWidget::hasRunResults(const QJsonObject &appJSON) const
+{
+    QString resultType = appJSON["uqResults"].toObject()["resultType"].toString();
+    return !resultType.isEmpty() && resultType != QString("NONE");
+}
+
+
 void WorkflowAppWidget::runComplete()
 {
     qDebug() << "Task Completed";
