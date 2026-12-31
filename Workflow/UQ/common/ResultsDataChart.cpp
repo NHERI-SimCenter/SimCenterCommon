@@ -260,6 +260,14 @@ ResultsDataChart::makeChart() {
                             plotArea.bottomRight().y() - corrText->boundingRect().height());
         corrText->setPos(textPos);
     });
+
+    //
+    // values of the point under the mouse, one box which is moved and hidden
+    //
+    box = new QGraphicsSimpleTextItem("", chart);
+    box->setZValue(100);   // in front of the series
+    box->hide();
+
     //chart->setAnimationOptions(QChart::AllAnimations);
 
     // by default the constructor is called and it plots the graph of the last column on Y-axis w.r.t first column on the
@@ -1234,6 +1242,7 @@ void ResultsDataChart::onSpreadsheetCellClicked(int row, int col)
 
     chart->removeAllSeries();
     corrText->setText("");
+    box->hide();
 
 
     QAbstractAxis *oldAxisX=chart->axisX();
@@ -1541,7 +1550,6 @@ void ResultsDataChart::onSpreadsheetCellClicked(int row, int col)
             axisY->setRange(0, 1.1*maxPercent);
             axisY->setTitleText("Frequency %");
             axisX->setTitleText(theHeadings.at(col1));
-            axisX->setTickCount(NUM_DIVISIONS+1);
             chart->setAxisX(axisX, series);
             chart->setAxisY(axisY, series);
             connect(series, &QLineSeries::hovered, this, &ResultsDataChart::tooltip);
@@ -1728,7 +1736,6 @@ void ResultsDataChart::onSpreadsheetCellClicked(int row, int col)
             axisY->setRange(0, 1);
             axisY->setTitleText("Cumulative Probability");
             axisX->setTitleText(theHeadings.at(col1));
-            axisX->setTickCount(NUM_DIVISIONS+1);
             chart->setAxisX(axisX, series);
             chart->setAxisY(axisY, series);
             series->setName("Cumulative Frequency Distribution");
@@ -1764,12 +1771,14 @@ void ResultsDataChart::tooltip(QPointF point, bool state)
 {
 
     if (state) {
-            box = new QGraphicsSimpleTextItem("",chart);
-
-            //box = new QGraphicsSimpleTextItem("",chart);
             QString m_text = QString("X: %1 \nY: %2 ").arg(point.x()).arg(point.y());
             box->setText(m_text);
-            box->setPos(( chart->mapToPosition(point))+ QPoint(15, -30));
+            QPointF boxPos = chart->mapToPosition(point) + QPointF(15, -30);
+            // to the left of the point if there is no room on the right
+            double boxWidth = box->boundingRect().width();
+            if (boxPos.x() + boxWidth > chart->size().width())
+                boxPos.setX(boxPos.x() - 30 - boxWidth);
+            box->setPos(boxPos);
             box->show();
     } else {
             box->hide();
