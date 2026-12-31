@@ -40,6 +40,7 @@ SOURCES += $$PWD/UQ/UQ_EngineSelection.cpp \
     $$PWD/SIM/SurrogateGP.cpp \
     $$PWD/UQ/UQ_Results.cpp \
     $$PWD/UQ/UQ_ResultsGeneral.cpp \
+    $$PWD/UQ/UQ_ResultsReliability.cpp \
     $$PWD/UQ/UQ_ResultsSensitivity.cpp \
     $$PWD/UQ/UQ_Engine.cpp \
     $$PWD/UQ/NoneEngine.cpp \
@@ -178,6 +179,7 @@ HEADERS += $$PWD/UQ/UQ_EngineSelection.h \
     $$PWD/SIM/SurrogateGP.h \
     $$PWD/UQ/UQ_Results.h \
     $$PWD/UQ/UQ_ResultsGeneral.h \
+    $$PWD/UQ/UQ_ResultsReliability.h \
     $$PWD/UQ/UQ_ResultsSensitivity.h \
     $$PWD/UQ/UQ_Engine.h \
     $$PWD/UQ/NoneEngine.h \     \

@@ -182,11 +182,7 @@ LocalReliabilityWidget::outputToJSON(QJsonObject &jsonObj){
     QStringList probLevelList = QStringList(probabilityLevel->text().split(" "));
 
         for (int i = 0; i < probLevelList.size(); ++i)
-            if (levelType->currentText()=="Response Levels") {
-                probLevel.push_back(probLevelList.at(i).toDouble());
-            } else {
-                probLevel.push_back(1-probLevelList.at(i).toDouble());
-            }
+            probLevel.push_back(probLevelList.at(i).toDouble());
         jsonObj["probabilityLevel"]=probLevel;
 
 

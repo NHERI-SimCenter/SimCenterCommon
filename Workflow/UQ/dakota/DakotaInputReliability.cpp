@@ -36,7 +36,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "DakotaInputReliability.h"
-#include <DakotaResultsReliability.h>
+#include <UQ_ResultsReliability.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -201,7 +201,7 @@ int DakotaInputReliability::processResults(QString &filenameResults, QString &fi
 UQ_Results *
 DakotaInputReliability::getResults(void) {
 
-  return new DakotaResultsReliability(RandomVariablesContainer::getInstance());
+  return new UQ_ResultsReliability();
 }
 
 void
