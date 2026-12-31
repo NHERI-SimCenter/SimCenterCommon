@@ -35,7 +35,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "DakotaInputSensitivity.h"
-#include <DakotaResultsSensitivity.h>
+#include <UQ_ResultsSensitivity.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -208,7 +208,7 @@ int DakotaInputSensitivity::processResults(QString &filenameResults, QString &fi
 UQ_Results *
 DakotaInputSensitivity::getResults(void) {
 
-  return new DakotaResultsSensitivity(RandomVariablesContainer::getInstance());
+  return new UQ_ResultsSensitivity();
 }
 
 void

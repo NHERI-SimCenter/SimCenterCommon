@@ -763,8 +763,11 @@ ResultsDataChart::readTableFromJson(QJsonObject spreadsheetData) {
 //            } else { // this is string probably..
 //                spreadsheet->model()->setData(index, "-");
 //            }
-            if (dataData.at(dataCount).isNull()) {
-                spreadsheet->model()->setData(index, "-");
+            if (dataData.at(dataCount).isNull()) { // JSON has no NaN, it is null in the file
+                spreadsheet->model()->setData(index, std::numeric_limits<double>::quiet_NaN());
+            }
+            else if (dataData.at(dataCount).isString()) { // e.g. name of the motion in MultipleEvent
+                spreadsheet->model()->setData(index, dataData.at(dataCount).toString());
             }
             else{
                 spreadsheet->model()->setData(index, dataData.at(dataCount).toDouble());
@@ -776,6 +779,8 @@ ResultsDataChart::readTableFromJson(QJsonObject spreadsheetData) {
     rowCount = numRow;
     colCount = numCol;
     spreadsheet->verticalHeader()->setVisible(false);
+
+    reportNaNs();
 
     if (isSurrogate) {
         nqoi = (colCount-nrv-1)/(1+nmetaSurrogate);

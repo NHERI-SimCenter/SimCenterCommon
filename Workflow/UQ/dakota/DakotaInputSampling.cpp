@@ -35,7 +35,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "DakotaInputSampling.h"
-#include <DakotaResultsSampling.h>
+#include <UQ_ResultsGeneral.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -280,7 +280,7 @@ DakotaInputSampling::inputAppDataFromJSON(QJsonObject &jsonObject)
 
 UQ_Results *
 DakotaInputSampling::getResults(void) {
-  return new DakotaResultsSampling(RandomVariablesContainer::getInstance());
+  return new UQ_ResultsGeneral();
 }
 
 void

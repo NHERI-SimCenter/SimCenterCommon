@@ -36,7 +36,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "SimCenterUQInputSampling.h"
-#include <SimCenterUQResultsSampling.h>
+#include <UQ_ResultsGeneral.h>
 #include <SimCenterUQResultsMFSampling.h>
 #include <RandomVariablesContainer.h>
 
@@ -340,7 +340,7 @@ SimCenterUQInputSampling::getResults(void) {
     qDebug() << "RETURNED SimCenterUQRESULTSSAMPLING";
 
     if (samplingMethod->currentText()==QString("Monte Carlo")) {
-        return new SimCenterUQResultsSampling(RandomVariablesContainer::getInstance());
+        return new UQ_ResultsGeneral();
     } else if (samplingMethod->currentText()==QString("Multi-fidelity Monte Carlo")) {
         return new SimCenterUQResultsMFSampling(RandomVariablesContainer::getInstance());
     }

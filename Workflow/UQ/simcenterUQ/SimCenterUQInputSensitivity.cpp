@@ -35,7 +35,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "SimCenterUQInputSensitivity.h"
-#include <SimCenterUQResultsSensitivity.h>
+#include <UQ_ResultsSensitivity.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -375,7 +375,7 @@ int SimCenterUQInputSensitivity::processResults(QString &filenameResults, QStrin
 
 UQ_Results *
 SimCenterUQInputSensitivity::getResults(void) {
-    return new SimCenterUQResultsSensitivity(RandomVariablesContainer::getInstance());
+    return new UQ_ResultsSensitivity();
 }
 
 void
