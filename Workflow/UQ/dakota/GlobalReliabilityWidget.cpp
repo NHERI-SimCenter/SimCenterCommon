@@ -46,6 +46,8 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <QJsonArray>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QIntValidator>
+#include <time.h>
 
 
 GlobalReliabilityWidget::GlobalReliabilityWidget(QWidget *parent) 
@@ -89,6 +91,16 @@ GlobalReliabilityWidget::GlobalReliabilityWidget(QWidget *parent)
     layout->addWidget(new QLabel("Response Levels"), 1, 1);
     layout->addWidget(probabilityLevel, 1, 2);
 
+    srand(time(NULL));
+    int randomNumber = rand() % 1000 + 1;
+    randomSeed = new QLineEdit();
+    randomSeed->setText(QString::number(randomNumber));
+    randomSeed->setValidator(new QIntValidator(1, 2147483647, randomSeed));
+    randomSeed->setToolTip("Set the seed");
+
+    layout->addWidget(new QLabel("Seed"), 2, 1);
+    layout->addWidget(randomSeed, 2, 2);
+
     layout->setColumnStretch(2,2);
     layout->setColumnStretch(3,4);
     layout->setRowStretch(5,1);
@@ -107,6 +119,7 @@ GlobalReliabilityWidget::outputToJSON(QJsonObject &jsonObj){
 
     bool result = true;
     jsonObj["gpApproximation"]=gpApproximation->currentText();
+    jsonObj["seed"]=randomSeed->text().toInt();
 
     QJsonArray responseLevel;
     QStringList responseLevelList = QStringList(probabilityLevel->text().split(" "));
@@ -130,6 +143,10 @@ GlobalReliabilityWidget::inputFromJSON(QJsonObject &jsonObject){
 
         QString scheme=jsonObject["gpApproximation"].toString();
         gpApproximation->setCurrentIndex(gpApproximation->findText(scheme));
+
+        // files saved before the seed was added do not have one, the default is kept
+        if (jsonObject.contains("seed"))
+            randomSeed->setText(QString::number(jsonObject["seed"].toInt()));
 
         QJsonArray probLevels;
 

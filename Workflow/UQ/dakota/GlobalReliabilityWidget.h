@@ -60,6 +60,7 @@ public:
 private:
     QComboBox *gpApproximation;
     QLineEdit *probabilityLevel;
+    QLineEdit *randomSeed;
     //QLineEdit *responseLevel;
     //QCheckBox *checkedResponseLevel;
     //QCheckBox *checkedProbabilityLevel;
