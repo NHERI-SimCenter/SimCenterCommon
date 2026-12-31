@@ -49,7 +49,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <QStringList>
 #include <QtCharts/QChart>
 
-class MyTableWidget;
+class SC_ResultsTable;
 
 class UQ_ResultsReliability : public UQ_ResultsGeneral
 {
@@ -65,13 +65,12 @@ private slots:
     void onSpreadsheetCellClicked(int row, int col);
 
 private:
-    MyTableWidget *spreadsheet;
+    SC_ResultsTable *spreadsheet;
     QChart *chart;
     int numSpreadsheetRows;
     int numSpreadsheetCols;
 
     int col1, col2;
-    bool mLeft;
     QStringList theHeadings;
 };
 

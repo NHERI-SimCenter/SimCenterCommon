@@ -36,16 +36,15 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 #include "UQ_ResultsGeneral.h"
 #include <ResultsDataChart.h>
+#include <SC_ResultsTable.h>
 
 #include <QDir>
 #include <QFile>
-#include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QRegularExpression>
 #include <QStringList>
-#include <QTableWidget>
 #include <QTabWidget>
 #include <QVBoxLayout>
 
@@ -202,18 +201,24 @@ UQ_ResultsGeneral::createSummary(const QJsonValue &summary)
         rows << row;
     }
 
-    QTableWidget *table = new QTableWidget(rows.size(), headings.size());
-    table->setHorizontalHeaderLabels(headings);
-    table->verticalHeader()->setVisible(false);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // what is shown: headings with a capital, and the values as text
+    QStringList labels;
+    QList<int> textColumns;
+    for (int col = 0; col < headings.size(); col++) {
+        labels << headings[col].left(1).toUpper() + headings[col].mid(1);
+        if (rows[0][headings[col]].isString())
+            textColumns << col;
+    }
 
-    for (int row = 0; row < rows.size(); row++)
-        for (int col = 0; col < headings.size(); col++)
-            table->setItem(row, col, new QTableWidgetItem(toText(rows[row][headings[col]])));
+    QList<QStringList> texts;
+    for (const QJsonObject &row : rows) {
+        QStringList text;
+        for (const QString &heading : headings)
+            text << toText(row[heading]);
+        texts << text;
+    }
 
-    table->resizeColumnsToContents();
-
-    return table;
+    return new SC_ResultsTable(labels, texts, textColumns);
 }
 
 bool

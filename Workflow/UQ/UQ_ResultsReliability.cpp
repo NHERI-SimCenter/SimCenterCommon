@@ -35,13 +35,11 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 *************************************************************************** */
 
 #include "UQ_ResultsReliability.h"
-#include <MyTableWidget.h>
+#include <SC_ResultsTable.h>
 
 #include <QDebug>
-#include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QScrollArea>
 #include <QtCharts/QChart>
 #include <QtCharts/QChartView>
 #include <QtCharts/QLineSeries>
@@ -56,7 +54,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 UQ_ResultsReliability::UQ_ResultsReliability(QWidget *parent)
   : UQ_ResultsGeneral(parent), spreadsheet(NULL), chart(NULL),
-    numSpreadsheetRows(0), numSpreadsheetCols(0), col1(0), col2(0), mLeft(true)
+    numSpreadsheetRows(0), numSpreadsheetCols(0), col1(0), col2(0)
 {
 
 }
@@ -79,18 +77,6 @@ UQ_ResultsReliability::createSummary(const QJsonValue &summary)
     chartView->setRenderHint(QPainter::Antialiasing);
     chartView->chart()->legend()->hide();
 
-    spreadsheet = new MyTableWidget();
-    QScrollArea *sa = new QScrollArea;
-    sa->setWidgetResizable(true);
-    sa->setLineWidth(0);
-    sa->setFrameShape(QFrame::NoFrame);
-    sa->setWidget(spreadsheet);
-
-    QWidget *summaryWidget = new QWidget();
-    QVBoxLayout *summaryLayout = new QVBoxLayout(summaryWidget);
-    summaryLayout->addWidget(chartView);
-    summaryLayout->addWidget(sa);
-
     //
     // three columns for each output, with a row for each level
     //
@@ -107,10 +93,7 @@ UQ_ResultsReliability::createSummary(const QJsonValue &summary)
     }
     numSpreadsheetCols = theHeadings.size();
 
-    spreadsheet->setColumnCount(numSpreadsheetCols);
-    spreadsheet->setRowCount(numSpreadsheetRows);
-
-    int col = 0;
+    QList<QStringList> rows(numSpreadsheetRows);
     for (const QJsonValue &value : outputs) {
         const QJsonObject output = value.toObject();
         for (const char *key : {"responseLevel", "probability", "reliabilityIndex"}) {
@@ -120,16 +103,20 @@ UQ_ResultsReliability::createSummary(const QJsonValue &summary)
                 QString text;
                 if (values.at(row).isDouble())
                     text = QString::number(values.at(row).toDouble(), 'e', 10);
-                spreadsheet->setItem(row, col, new QTableWidgetItem(text));
+                rows[row] << text;
             }
-            col++;
         }
     }
 
-    spreadsheet->setHorizontalHeaderLabels(theHeadings);
-    spreadsheet->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    spreadsheet = new SC_ResultsTable(theHeadings, rows, {});
+    spreadsheet->setSelectionBehavior(QAbstractItemView::SelectItems);   // a column is plotted
     for (int i = 0; i < numSpreadsheetCols; i++)
         spreadsheet->horizontalHeaderItem(i)->setToolTip(theHeadings[i]);
+
+    QWidget *summaryWidget = new QWidget();
+    QVBoxLayout *summaryLayout = new QVBoxLayout(summaryWidget);
+    summaryLayout->addWidget(chartView);
+    summaryLayout->addWidget(spreadsheet);
 
     connect(spreadsheet, SIGNAL(cellPressed(int,int)), this, SLOT(onSpreadsheetCellClicked(int,int)));
     this->onSpreadsheetCellClicked(0,1);
@@ -143,7 +130,6 @@ void UQ_ResultsReliability::onSpreadsheetCellClicked(int row, int col)
         return;
 
     qDebug() << "row,col " << row << " " << col;
-    mLeft = spreadsheet->wasLeftKeyPressed();
 
     // leave alone if pressed i first column
     if (col == 0)
