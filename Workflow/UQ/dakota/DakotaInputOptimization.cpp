@@ -37,7 +37,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 // Written: bsaakash
 
 #include "DakotaInputOptimization.h"
-#include <DakotaResultsOptimization.h>
+#include <UQ_ResultsGeneral.h>
 #include <RandomVariablesContainer.h>
 
 #include <QLabel>
@@ -232,7 +232,7 @@ DakotaInputOptimization::methodChanged(const QString &arg1)
 
 UQ_Results *
 DakotaInputOptimization::getResults(void) {
-  return new DakotaResultsOptimization(RandomVariablesContainer::getInstance());
+  return new UQ_ResultsGeneral();
 }
 
 void

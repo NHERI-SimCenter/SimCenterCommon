@@ -47,7 +47,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <QJsonArray>
 #include <SimCenterAppWidget.h>
 #include "RandomVariablesContainer.h"
-#include "UCSD_ResultsHierarchicalBayesian.h"
+#include <UQ_ResultsGeneral.h>
 
 UCSD_InputHierarchicalBayesian::UCSD_InputHierarchicalBayesian(QWidget *parent) : UCSD_UQ_Method(parent)
 {
@@ -297,7 +297,7 @@ void UCSD_InputHierarchicalBayesian::clear()
 
 UQ_Results *UCSD_InputHierarchicalBayesian::getResults()
 {
-    return new UCSD_ResultsHierarchicalBayesian(RandomVariablesContainer::getInstance());
+    return new UQ_ResultsGeneral(QString("posteriorSamples"));
 }
 
 void UCSD_InputHierarchicalBayesian::updateCalDataFileName(const QString &text)

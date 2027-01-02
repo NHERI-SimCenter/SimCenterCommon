@@ -52,7 +52,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <fstream>
 #include <sstream>
 #include "RandomVariablesContainer.h"
-#include <UCSD_ResultsTMCMC.h>
+#include <UQ_ResultsGeneral.h>
 
 UCSD_InputTMCMC::UCSD_InputTMCMC(QWidget *parent)
 : UCSD_UQ_Method(parent)
@@ -517,5 +517,5 @@ void UCSD_InputTMCMC::setRV_Defaults()
 
 UQ_Results *UCSD_InputTMCMC::getResults()
 {
-    return new UCSD_ResultsTMCMC(RandomVariablesContainer::getInstance());
+    return new UQ_ResultsGeneral(QString("posteriorSamples"));
 }

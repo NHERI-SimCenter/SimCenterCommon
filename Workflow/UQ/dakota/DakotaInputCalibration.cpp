@@ -39,7 +39,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 // Written: fmckenna
 
 #include "DakotaInputCalibration.h"
-#include <DakotaResultsCalibration.h>
+#include <UQ_ResultsGeneral.h>
 
 #include <QLabel>
 #include <QPushButton>
@@ -258,7 +258,7 @@ DakotaInputCalibration::methodChanged(const QString &arg1)
 
 UQ_Results *
 DakotaInputCalibration::getResults(void) {
-  return new DakotaResultsCalibration(RandomVariablesContainer::getInstance());
+  return new UQ_ResultsGeneral();
 }
 
 void

@@ -43,16 +43,29 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStringList>
 #include <QTabWidget>
 #include <QVBoxLayout>
 
 UQ_ResultsGeneral::UQ_ResultsGeneral(QWidget *parent)
-  : UQ_Results(parent)
+  : UQ_ResultsGeneral(QString(), parent)
+{
+
+}
+
+UQ_ResultsGeneral::UQ_ResultsGeneral(const QString &theMainTable, QWidget *parent)
+  : UQ_Results(parent), mainTable(theMainTable)
 {
     tabWidget = new QTabWidget(this);
     layout->addWidget(tabWidget, 1);
+
+    otherTablesButton = new QPushButton(tr("Show All Tables"), this);
+    otherTablesButton->setCheckable(true);
+    otherTablesButton->setVisible(false);
+    layout->addWidget(otherTablesButton, 0, Qt::AlignRight);
+    connect(otherTablesButton, &QPushButton::toggled, this, &UQ_ResultsGeneral::showOtherTables);
 }
 
 UQ_ResultsGeneral::~UQ_ResultsGeneral()
@@ -63,6 +76,10 @@ UQ_ResultsGeneral::~UQ_ResultsGeneral()
 void
 UQ_ResultsGeneral::clear(void)
 {
+    otherTablesButton->setChecked(false);   // removes the other tables
+    otherTablesButton->setVisible(false);
+    otherTables.clear();
+
     while (tabWidget->count() > 0) {
         QWidget *theWidget = tabWidget->widget(0);
         tabWidget->removeTab(0);
@@ -121,16 +138,45 @@ UQ_ResultsGeneral::showResults(void)
 {
     tabWidget->addTab(this->createSummary(results["summary"]), tr("Summary"));
 
-    // a tab for each table, named after it: modelRuns -> Model Runs
-    static const QRegularExpression beforeCapital("(?<=[a-z0-9])(?=[A-Z])");
-    const QJsonObject tables = results["data"].toObject();
-    for (auto it = tables.begin(); it != tables.end(); ++it) {
-        QString title = it.key();
-        title.replace(beforeCapital, " ");
-        if (!title.isEmpty())
-            title[0] = title[0].toUpper();
-        tabWidget->addTab(new ResultsDataChart(it.value().toObject()), title);
+    // a tab for each table, or for the main one with a button to show the others
+    QStringList tables = results["data"].toObject().keys();
+    if (tables.removeOne(mainTable)) {
+        this->addTable(mainTable);
+        otherTables = tables;
+        otherTablesButton->setVisible(!otherTables.isEmpty());
+    } else {
+        for (const QString &name : tables)
+            this->addTable(name);
     }
+}
+
+void
+UQ_ResultsGeneral::addTable(const QString &name)
+{
+    // the tab is named after the table: modelRuns -> Model Runs
+    static const QRegularExpression beforeCapital("(?<=[a-z0-9])(?=[A-Z])");
+    QString title = name;
+    title.replace(beforeCapital, " ");
+    if (!title.isEmpty())
+        title[0] = title[0].toUpper();
+    tabWidget->addTab(new ResultsDataChart(results["data"].toObject()[name].toObject()), title);
+}
+
+void
+UQ_ResultsGeneral::showOtherTables(bool show)
+{
+    if (show) {
+        for (const QString &name : otherTables)
+            this->addTable(name);
+    } else {
+        // they are the last tabs
+        for (int i = 0; i < otherTables.size(); i++) {
+            QWidget *theWidget = tabWidget->widget(tabWidget->count() - 1);
+            tabWidget->removeTab(tabWidget->count() - 1);
+            delete theWidget;
+        }
+    }
+    otherTablesButton->setText(show ? tr("Hide Other Tables") : tr("Show All Tables"));
 }
 
 //
@@ -184,18 +230,19 @@ UQ_ResultsGeneral::createSummary(const QJsonValue &summary)
 
         QJsonObject row;
         for (const QString &key : keys) {
+            QString heading = QString(key).replace('_', ' ');   // e.g. best_value
             if (entry[key].isObject()) {
                 const QJsonObject inner = entry[key].toObject();
                 for (const QString &innerKey : inner.keys()) {
-                    QString heading = key + " " + innerKey;
-                    row[heading] = inner[innerKey];
-                    if (!headings.contains(heading))
-                        headings << heading;
+                    QString innerHeading = heading + " " + innerKey;
+                    row[innerHeading] = inner[innerKey];
+                    if (!headings.contains(innerHeading))
+                        headings << innerHeading;
                 }
             } else {
-                row[key] = entry[key];
-                if (!headings.contains(key))
-                    headings << key;
+                row[heading] = entry[key];
+                if (!headings.contains(heading))
+                    headings << heading;
             }
         }
         rows << row;

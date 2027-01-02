@@ -54,7 +54,9 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <UQ_Results.h>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QStringList>
 
+class QPushButton;
 class QTabWidget;
 
 class UQ_ResultsGeneral : public UQ_Results
@@ -62,6 +64,8 @@ class UQ_ResultsGeneral : public UQ_Results
     Q_OBJECT
 public:
     explicit UQ_ResultsGeneral(QWidget *parent = 0);
+    // mainTable: name of the table to show, the others are shown if the user asks for them
+    explicit UQ_ResultsGeneral(const QString &mainTable, QWidget *parent = 0);
     virtual ~UQ_ResultsGeneral();
 
     bool outputToJSON(QJsonObject &jsonObject);
@@ -77,8 +81,13 @@ protected:
 
 private:
     void showResults(void);
+    void addTable(const QString &name);
+    void showOtherTables(bool show);
 
     QTabWidget *tabWidget;
+    QPushButton *otherTablesButton;
+    QString mainTable;         // empty: all tables are shown
+    QStringList otherTables;   // the ones the button shows
 };
 
 #endif // UQ_RESULTS_GENERAL_H

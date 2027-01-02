@@ -50,6 +50,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <QJsonObject>
 #include "MyTableWidget.h"
 #include <QHeaderView>
+#include <QScrollBar>
 #include <iostream>
 #include <sstream>
 #include <fstream>
@@ -112,6 +113,14 @@ ResultsDataChart::ResultsDataChart(QJsonObject spread, QWidget *parent)
         } else {
           chart->setAnimationOptions(QChart::NoAnimation);
         }
+
+        // widen the columns whose heading does not fit, and start at the first column
+        QHeaderView *header = spreadsheet->horizontalHeader();
+        for (int i=0; i<spreadsheet->columnCount(); i++) {
+            if (!header->isSectionHidden(i) && header->sectionSizeHint(i) > header->sectionSize(i))
+                header->resizeSection(i, header->sectionSizeHint(i));
+        }
+        spreadsheet->horizontalScrollBar()->setValue(0);
         dataGood = true;
     }
 

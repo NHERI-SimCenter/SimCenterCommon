@@ -39,7 +39,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 // Written: fmckenna
 
 #include "DakotaInputBayesianCalibration.h"
-#include <DakotaResultsBayesianCalibration.h>
+#include <UQ_ResultsGeneral.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -549,7 +549,7 @@ int DakotaInputBayesianCalibration::processResults(QString &filenameResults, QSt
 UQ_Results *
 DakotaInputBayesianCalibration::getResults(void) {
 
-    return new DakotaResultsBayesianCalibration(burnInSamples->text().toInt());
+    return new UQ_ResultsGeneral(QString("posteriorSamples"));
     
 }
 
