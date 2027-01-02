@@ -37,7 +37,6 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 #include "SimCenterUQInputSampling.h"
 #include <UQ_ResultsGeneral.h>
-#include <SimCenterUQResultsMFSampling.h>
 #include <RandomVariablesContainer.h>
 
 
@@ -337,15 +336,7 @@ SimCenterUQInputSampling::inputAppDataFromJSON(QJsonObject &jsonObject)
 
 UQ_Results *
 SimCenterUQInputSampling::getResults(void) {
-    qDebug() << "RETURNED SimCenterUQRESULTSSAMPLING";
-
-    if (samplingMethod->currentText()==QString("Monte Carlo")) {
-        return new UQ_ResultsGeneral();
-    } else if (samplingMethod->currentText()==QString("Multi-fidelity Monte Carlo")) {
-        return new SimCenterUQResultsMFSampling(RandomVariablesContainer::getInstance());
-    }
-
-
+    return new UQ_ResultsGeneral();
 }
 
 void
