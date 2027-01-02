@@ -55,8 +55,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include <time.h>
 
 
-#include <QStackedWidget>
-#include <MonteCarloInputWidget.h>
+#include <QIntValidator>
 #include <LatinHypercubeInputWidget.h>
 
 DakotaInputSensitivity::DakotaInputSensitivity(QWidget *parent)
@@ -73,22 +72,13 @@ DakotaInputSensitivity::DakotaInputSensitivity(QWidget *parent)
     QLabel *label1 = new QLabel();
     label1->setText(QString("Method"));
     samplingMethod = new QComboBox();
-    samplingMethod->setMaximumWidth(200);
-    samplingMethod->setMinimumWidth(200);
+    samplingMethod->setMaximumWidth(260);
+    samplingMethod->setMinimumWidth(260);
     samplingMethod->addItem(tr("LHS"));
     samplingMethod->addItem(tr("Monte Carlo"));
 
-    /*
-    samplingMethod->addItem(tr("Importance Sensitivity"));
-    samplingMethod->addItem(tr("Gaussian Process Regression"));
+    samplingMethod->addItem(tr("Binned LHS"));
     samplingMethod->addItem(tr("Polynomial Chaos Expansion"));
-    samplingMethod->addItem(tr("Multilevel Monte Carlo"));
-    samplingMethod->addItem(tr("Importance Sensitivity"));
-    samplingMethod->addItem(tr("Quadrature"));
-    samplingMethod->addItem(tr("Sparse Grid Quadrature"));
-    samplingMethod->addItem(tr("Surrogate - Polynomial Chaos"));
-    samplingMethod->addItem(tr("Surrogate - Gaussian Process"));
-    */
 
     methodLayout->addWidget(label1);
     methodLayout->addWidget(samplingMethod,2);
@@ -96,47 +86,53 @@ DakotaInputSensitivity::DakotaInputSensitivity(QWidget *parent)
 
     mLayout->addLayout(methodLayout);
 
-    //    mLayout->addStretch(1);
-
     //
-    // qstacked widget to hold all widgets
+    // order of the polynomial, only for Polynomial Chaos Expansion
     //
 
-    theStackedWidget = new QStackedWidget();
+    orderWidget = new QWidget();
+    QHBoxLayout *orderLayout = new QHBoxLayout(orderWidget);
+    orderLayout->setContentsMargins(0,0,0,0);
+    polynomialOrder = new QLineEdit("3");
+    polynomialOrder->setValidator(new QIntValidator(1, 20, polynomialOrder));
+    polynomialOrder->setToolTip("Specify the order of the polynomial that is fitted to the samples");
+    polynomialOrder->setMaximumWidth(200);
+    orderLayout->addWidget(new QLabel("Polynomial Order"));
+    orderLayout->addWidget(polynomialOrder);
+    orderLayout->addStretch(1);
+    mLayout->addWidget(orderWidget);
 
-    theLHS = new LatinHypercubeInputWidget();
-    theStackedWidget->addWidget(theLHS);
+    //
+    // all methods have number of samples and seed
+    //
 
-    theMC = new MonteCarloInputWidget();
-    theStackedWidget->addWidget(theMC);
-
-    // set current widget to index 0
-    theCurrentMethod = theLHS;
-
-    mLayout->addWidget(theStackedWidget);
+    theSamples = new LatinHypercubeInputWidget();
+    mLayout->addWidget(theSamples);
     layout->addLayout(mLayout);
-    QLabel *sampleNumMessage = new QLabel("[Note] Expected number of FEM calls = (#Samples)×(#RVs+2)");
-    layout->addWidget(sampleNumMessage);
-    sampleNumMessage->setStyleSheet("color: gray");
+
+    methodNote = new QLabel();
+    methodNote->setStyleSheet("color: gray");
+    layout->addWidget(methodNote);
 
     layout->addStretch(2);
 
     this->setLayout(layout);
 
-    //connect(samplingMethod, SIGNAL(currentTextChanged(QString)), this, SLOT(onTextChanged(QString)));
-
+    connect(samplingMethod, &QComboBox::currentTextChanged, this, &DakotaInputSensitivity::onMethodChanged);
+    onMethodChanged(samplingMethod->currentText());
 }
 
 void DakotaInputSensitivity::onMethodChanged(QString text)
 {
-  if (text=="LHS") {
-    theStackedWidget->setCurrentIndex(0);
-    theCurrentMethod = theLHS;
-  }
-  else if (text=="Monte Carlo") {
-    theStackedWidget->setCurrentIndex(1);
-    theCurrentMethod = theMC;  
-  }
+    orderWidget->setVisible(text == "Polynomial Chaos Expansion");
+
+    if (text == "Binned LHS")
+        methodNote->setText("[Note] Expected number of FEM calls = #Samples. Main indices only, no total ones");
+    else if (text == "Polynomial Chaos Expansion")
+        methodNote->setText("[Note] Expected number of FEM calls = #Samples. For a smooth response. The polynomial has (#RVs+Order)!/(#RVs!×Order!) terms,\n"
+                            "use at least twice as many samples. Not for correlated or discrete random variables");
+    else
+        methodNote->setText("[Note] Expected number of FEM calls = (#Samples)×(#RVs+2)");
 }
 
 DakotaInputSensitivity::~DakotaInputSensitivity()
@@ -146,7 +142,7 @@ DakotaInputSensitivity::~DakotaInputSensitivity()
 
 int 
 DakotaInputSensitivity::getMaxNumParallelTasks(void){
-  return theCurrentMethod->getNumberTasks();
+  return theSamples->getNumberTasks();
 }
 
 void DakotaInputSensitivity::clear(void)
@@ -162,7 +158,9 @@ DakotaInputSensitivity::outputToJSON(QJsonObject &jsonObject)
 
     QJsonObject uq;
     uq["method"]=samplingMethod->currentText();
-    theCurrentMethod->outputToJSON(uq);
+    theSamples->outputToJSON(uq);
+    if (samplingMethod->currentText() == "Polynomial Chaos Expansion")
+        uq["polynomialOrder"]=polynomialOrder->text().toInt();
 
     jsonObject["samplingMethodData"]=uq;
 
@@ -189,7 +187,9 @@ DakotaInputSensitivity::inputFromJSON(QJsonObject &jsonObject)
               return false;
           }
           samplingMethod->setCurrentIndex(index);
-          result = theCurrentMethod->inputFromJSON(uq);
+          if (uq.contains("polynomialOrder"))
+              polynomialOrder->setText(QString::number(uq["polynomialOrder"].toInt()));
+          result = theSamples->inputFromJSON(uq);
           if (result == false)
               return result;
       }

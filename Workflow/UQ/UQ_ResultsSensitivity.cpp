@@ -107,7 +107,7 @@ UQ_ResultsSensitivity::createSummary(const QJsonValue &summary)
         for (const char *key : {"firstOrder", "total"}) {
             const QJsonObject indices = output[key].toObject();
             for (const QString &comb : combs)
-                sobols_vec.push_back(indices[comb].toDouble());
+                sobols_vec.push_back(indices[comb].toDouble(qQNaN()));   // NaN if there is none
         }
         sobols.push_back(sobols_vec);
     }
@@ -287,10 +287,13 @@ UQ_ResultsSensitivity::getGroupBox(QGroupBox *&groupBox, int nq, bool useAnimati
     QBarSet *set0 = new QBarSet("Main");
     QBarSet *set1 = new QBarSet("Total");
 
+    // an index the method does not give is a - in the table and has no bar
+    auto toText = [](double value) { return qIsNaN(value) ? QString("-") : QString::number(value,'f', 3); };
+
     for (int nc=0; nc<ncomb; nc++) {
         QLabel *e1 = new QLabel(combs[nc]); e1->setAlignment(Qt::AlignCenter);
-        QLineEdit *e2 = new QLineEdit(QString::number(sobols[nq][nc],'f', 3)); e2->setReadOnly(true);  e2->setAlignment(Qt::AlignRight);
-        QLineEdit *e3 = new QLineEdit(QString::number(sobols[nq][nc+ncomb],'f', 3)); e3->setReadOnly(true); e3->setAlignment(Qt::AlignRight);
+        QLineEdit *e2 = new QLineEdit(toText(sobols[nq][nc])); e2->setReadOnly(true);  e2->setAlignment(Qt::AlignRight);
+        QLineEdit *e3 = new QLineEdit(toText(sobols[nq][nc+ncomb])); e3->setReadOnly(true); e3->setAlignment(Qt::AlignRight);
         e1->setMaximumWidth(100);
         e2->setMaximumWidth(100);
         e3->setMaximumWidth(100);
@@ -306,8 +309,8 @@ UQ_ResultsSensitivity::getGroupBox(QGroupBox *&groupBox, int nq, bool useAnimati
         trainingDataLayout->setColumnStretch(2,0);
         trainingDataLayout->setColumnStretch(3,1);
 
-        *set0 << sobols[nq][nc];
-        *set1 << sobols[nq][nc+ncomb];
+        *set0 << (qIsNaN(sobols[nq][nc]) ? 0.0 : sobols[nq][nc]);
+        *set1 << (qIsNaN(sobols[nq][nc+ncomb]) ? 0.0 : sobols[nq][nc+ncomb]);
         //*set0 << 2;
         //*set1 << 3;
      }

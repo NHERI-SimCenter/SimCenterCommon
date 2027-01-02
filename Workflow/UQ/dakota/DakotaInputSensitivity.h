@@ -48,7 +48,8 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 class DakotaSensitivityResults;
 class DakotaResults;
 class QCheckBox;
-class QStackedWidget;
+class QLabel;
+class QLineEdit;
 class UQ_Method;
 
 class DakotaInputSensitivity : public UQ_Engine
@@ -90,13 +91,10 @@ private:
 
     DakotaSensitivityResults *results;
 
-    QStackedWidget *theStackedWidget;
-    UQ_Method *theCurrentMethod;
-    UQ_Method *theMC;
-    UQ_Method *theLHS;
-    UQ_Method *theIS;
-    UQ_Method *theGP;
-    UQ_Method *thePCE;
+    UQ_Method *theSamples;       // number of samples and seed
+    QWidget   *orderWidget;      // polynomial order, hidden when not needed
+    QLineEdit *polynomialOrder;
+    QLabel    *methodNote;
 };
 
 #endif // DAKOTA_INPUT_SENSITIVITY_H
