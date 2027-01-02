@@ -699,8 +699,7 @@ bool MainWindowWorkflowApp::saveFile(const QString &fileName)
     QFileInfo fileInfo(fileName);
     SCUtils::ResolveRelativePaths(json, fileInfo.dir());
 
-    QJsonDocument doc(json);
-    file.write(doc.toJson());
+    file.write(SCUtils::toJson(json));
 
     // close file
     file.close();

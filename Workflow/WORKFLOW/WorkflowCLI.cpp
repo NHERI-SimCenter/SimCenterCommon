@@ -41,6 +41,7 @@
 #include "WorkflowAppWidget.h"
 #include "MainWindowWorkflowApp.h"
 #include "WorkflowCLI.h"
+#include "Utils/FileOperations.h"
 
 #include <QObject>
 #include <QString>
@@ -145,7 +146,7 @@ WorkflowCLI::runLocal(void)
         qStdErr("ERROR: could not write output file '%s'\n", outputFile.toUtf8().data());
         return 4;
       }
-      file.write(QJsonDocument(json).toJson());
+      file.write(SCUtils::toJson(json));
       file.close();
       qStdErr("Results written to '%s'\n", outputFile.toUtf8().data());
     }

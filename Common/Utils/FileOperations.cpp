@@ -1,5 +1,6 @@
 #include "FileOperations.h"
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QFileInfo>
 #include <QFile>
 #include <QDir>
@@ -250,6 +251,28 @@ namespace SCUtils {
     return true;
   }
 
+
+  QByteArray toJson(const QJsonObject &json) {
+
+    const QList<QByteArray> lines = QJsonDocument(json).toJson().split('\n');
+
+    QByteArray text;
+    int width = 0;  // of the line of numbers being written, 0 if the last line was something else
+
+    for (const QByteArray &line : lines) {
+      QByteArray value = line.trimmed();
+      bool isNumber = !value.isEmpty() && (isdigit(value[0]) || value[0] == '-' || value.startsWith("null"));
+
+      if (isNumber && width > 0 && width + value.size() < 90) {
+        text += " " + value;
+        width += 1 + value.size();
+      } else {
+        text += (text.isEmpty() ? "" : "\n") + line;
+        width = isNumber ? line.size() : 0;
+      }
+    }
+    return text;
+  }
 
   void setInputFileDir(const QString &path) {
     inputFileDir = path;
