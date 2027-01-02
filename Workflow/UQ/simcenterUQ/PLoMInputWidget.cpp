@@ -771,10 +771,17 @@ PLoMInputWidget::inputFromJSON(QJsonObject &jsonObject){
     } else {
         return false;
     }
+
+    // show the page for the type, outputToJSON() uses the button to tell which it is
+    m_typeButtonsGroup->button(preTrained ? 1 : 0)->setChecked(true);
+    m_stackedWidgets->setCurrentIndex(preTrained ? 1 : 0);
+
     if (preTrained) {
         if (jsonObject.contains("inpFile2")) {
             QString fileDir=jsonObject["inpFile2"].toString();
             inpFileDir2->setText(fileDir);
+            // also finds the training data saved with the model, which copyFiles() needs
+            this->parsePretrainedModelForRVQoI(fileDir);
             result = true;
         } else {
             return false;
