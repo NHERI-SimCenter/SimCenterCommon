@@ -2,10 +2,10 @@
 #define SIMCENTERUQ_RESULTS_PLOM_H
 
 /* *****************************************************************************
-Copyright (c) 2016-2017, The Regents of the University of California (Regents).
+Copyright (c) 2016-2026, The Regents of the University of California (Regents).
 All rights reserved.
 
-Redistribution and use in source and binary forms, with or without
+Redistribution and use in source and binary forms, with or without 
 modification, are permitted provided that the following conditions are met:
 
 1. Redistributions of source code must retain the above copyright notice, this
@@ -29,86 +29,40 @@ The views and conclusions contained in the software and documentation are those
 of the authors and should not be interpreted as representing official policies,
 either expressed or implied, of the FreeBSD Project.
 
-REGENTS SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+REGENTS SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING, BUT NOT LIMITED TO, 
 THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
-THE SOFTWARE AND ACCOMPANYING DOCUMENTATION, IF ANY, PROVIDED HEREUNDER IS
-PROVIDED "AS IS". REGENTS HAS NO OBLIGATION TO PROVIDE MAINTENANCE, SUPPORT,
+THE SOFTWARE AND ACCOMPANYING DOCUMENTATION, IF ANY, PROVIDED HEREUNDER IS 
+PROVIDED "AS IS". REGENTS HAS NO OBLIGATION TO PROVIDE MAINTENANCE, SUPPORT, 
 UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 *************************************************************************** */
 
-// Written: fmckenna, kuanshi
+/**
+ *  Results panel for PLoM: the general panel, with a button under the summary to save
+ *  the trained model, so that it can be used again as a pre-trained model.
+ */
 
-#include <UQ_Results.h>
-#include <QtCharts/QChart>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QScrollArea>
-#include <QLabel>
-#include <QPointer>
-#include <QJsonObject>
-#include "ResultsDataChart.h"
+#include <UQ_ResultsGeneral.h>
+#include <QString>
 
-//using namespace QtCharts;
-
-class QTextEdit;
-class QTabWidget;
-class MyTableWidget;
-class MainWindow;
-class RandomVariablesContainer;
-
-//class QChart;
-
-class SimCenterUQResultsPLoM : public UQ_Results
+class SimCenterUQResultsPLoM : public UQ_ResultsGeneral
 {
     Q_OBJECT
 public:
-  explicit SimCenterUQResultsPLoM(RandomVariablesContainer *, QWidget *parent = nullptr);
-    ~SimCenterUQResultsPLoM();
+    explicit SimCenterUQResultsPLoM(QWidget *parent = 0);
+    virtual ~SimCenterUQResultsPLoM();
 
-    bool outputToJSON(QJsonObject &rvObject);
-    bool inputFromJSON(QJsonObject &rvObject);
+    bool inputFromJSON(QJsonObject &jsonObject);
+    int processResults(QString &dirName);
 
-    int processResults(QString &filenameResults, QString &filenameTab);
-    int processResults(QString &dirName);  
-    QWidget *createResultEDPWidget(QString &name, double mean, double stdDev, double kurtosis);
+protected:
+    QWidget *createSummary(const QJsonValue &summary);
 
-signals:
-
-public slots:
-   void clear();
-   void onSaveModelClicked(void);
-   void onSaveInfoClicked(void);
-   void onSaveXClicked(void);
-   void onSaveYClicked(void);
-
-   // modified by padhye 08/25/2018
+private slots:
+    void onSaveModelClicked(void);
 
 private:
-   RandomVariablesContainer *theRVs = nullptr;
-   QTabWidget *tabWidget = nullptr;
-
-   QPointer<QPushButton> save_spreadheet; // save the data from spreadsheet
-   QPointer<QLabel> label;
-   QPointer<QLabel> best_fit_instructions;
-
-   QStringList theHeadings;
-   QString workingDir;
-
-
-   QPointer<QPushButton> saveModelButton;
-   QPointer<QPushButton> saveResultButton ;
-   QPointer<QPushButton> saveXButton;
-   QPointer<QPushButton> saveYButton;
-   QPointer<ResultsDataChart> theDataTable;
-
-   QJsonObject jsonObj;
-   bool copyPath(QString sourceDir, QString destinationDir, bool overWriteDirectory);
-   void summarySurrogate(QScrollArea *summaryArea);
-
-   QString lastPath;
-   bool isSurrogate = false;
-
+    QString runDir;   // where the model is, empty if the results are from a saved file
 };
 
 #endif // SIMCENTERUQ_RESULTS_PLOM_H

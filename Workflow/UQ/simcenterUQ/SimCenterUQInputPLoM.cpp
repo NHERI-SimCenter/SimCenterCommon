@@ -267,10 +267,7 @@ int SimCenterUQInputPLoM::processResults(QString &filenameResults, QString &file
 
 UQ_Results *
 SimCenterUQInputPLoM::getResults(void) {
-    qDebug() << "RETURNED SimCenterUQResultsPLoM";
-    // KZ: need to get RandomVariablesContainer instance
-    RandomVariablesContainer *theRandomVariables = RandomVariablesContainer::getInstance();
-    return new SimCenterUQResultsPLoM(theRandomVariables);
+    return new SimCenterUQResultsPLoM();
 }
 
 /***
