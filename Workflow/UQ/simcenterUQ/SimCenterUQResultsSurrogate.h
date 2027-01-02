@@ -39,75 +39,52 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 // Written: fmckenna
 
-#include <UQ_Results.h>
-#include <QtCharts/QChart>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QScrollArea>
+/**
+ *  Results panel for surrogate modeling: reads and saves uq_results.json as the general panel
+ *  does, but has its own summary, with a plot of how well the surrogate fits each output and
+ *  buttons to save the model, and one table with the model runs and the predictions.
+ */
+
+#include <UQ_ResultsGeneral.h>
 #include <QJsonObject>
-#include "ResultsDataChart.h"
+#include <QString>
 
-//using namespace QtCharts;
+class QPushButton;
+class QScrollArea;
+class ResultsDataChart;
 
-class QTextEdit;
-class QTabWidget;
-class MyTableWidget;
-class MainWindow;
-class RandomVariablesContainer;
-
-//class QChart;
-
-class SimCenterUQResultsSurrogate : public UQ_Results
+class SimCenterUQResultsSurrogate : public UQ_ResultsGeneral
 {
     Q_OBJECT
 public:
-  explicit SimCenterUQResultsSurrogate(RandomVariablesContainer *, QWidget *parent = 0);
+    explicit SimCenterUQResultsSurrogate(QWidget *parent = 0);
     ~SimCenterUQResultsSurrogate();
 
-    bool outputToJSON(QJsonObject &rvObject);
-    bool inputFromJSON(QJsonObject &rvObject);
-
-    int processResults(QString &dirName);  
-    QWidget *createResultEDPWidget(QString &name, double mean, double stdDev, double kurtosis);
-
-signals:
+    bool inputFromJSON(QJsonObject &jsonObject);
+    int processResults(QString &dirName);
 
 public slots:
-   void clear(void);
    void onSaveModelClicked(void);
    void onSaveInfoClicked(void);
    void onSaveXClicked(void);
    void onSaveYClicked(void);
 
-   // modified by padhye 08/25/2018
+protected:
+   void showResults(void);
 
 private:
-   int processResults(QString &filenameResults, QString &filenameTab);
-  
-   RandomVariablesContainer *theRVs;
-   QTabWidget *tabWidget;
+   QJsonObject runsAndPredictions(void);
+   void summarySurrogate(QScrollArea *&summaryLayout);
+   bool copyPath(QString sourceDir, QString destinationDir, bool overWriteDirectory);
 
-   QPushButton* save_spreadheet; // save the data from spreadsheet
-   QLabel *label;
-   QLabel *best_fit_instructions;
-
-   QStringList theHeadings;
-   QString workingDir;
-
+   QString workingDir;   // where the model is, empty if the results are from a saved file
+   QString lastPath;
 
    QPushButton *saveModelButton;
-   QPushButton *saveResultButton ;
+   QPushButton *saveResultButton;
    QPushButton *saveXButton;
    QPushButton *saveYButton;
-   ResultsDataChart * theDataTable;
-
-   QJsonObject jsonObj;
-   bool copyPath(QString sourceDir, QString destinationDir, bool overWriteDirectory);
-   void summarySurrogate(QScrollArea *&summaryLayout);
-
-   QString lastPath;
-   bool isSurrogate;
-
+   ResultsDataChart *theDataTable;
 };
 
 #endif // SIMCENTERUQ_RESULTS_SURROGATE_H

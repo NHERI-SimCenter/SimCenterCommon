@@ -48,7 +48,8 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  *  The file is described in SimCenterBackendApplications/modules/performUQ/README.md
  *
  *  Nothing here depends on the engine or the type of analysis. For a different summary,
- *  e.g. a chart, write a subclass that overrides createSummary().
+ *  e.g. a chart, write a subclass that overrides createSummary(). One that needs tabs of
+ *  its own overrides showResults().
  */
 
 #include <UQ_Results.h>
@@ -75,16 +76,16 @@ public:
     void clear(void);
 
 protected:
+    virtual void showResults(void);
     virtual QWidget *createSummary(const QJsonValue &summary);
 
     QJsonObject results;   // contents of uq_results.json, empty if there are no results
+    QTabWidget *tabWidget;
 
 private:
-    void showResults(void);
     void addTable(const QString &name);
     void showOtherTables(bool show);
 
-    QTabWidget *tabWidget;
     QPushButton *otherTablesButton;
     QString mainTable;         // empty: all tables are shown
     QStringList otherTables;   // the ones the button shows

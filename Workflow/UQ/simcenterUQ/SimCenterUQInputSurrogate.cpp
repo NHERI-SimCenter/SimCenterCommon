@@ -263,8 +263,7 @@ SimCenterUQInputSurrogate::inputAppDataFromJSON(QJsonObject &jsonObject)
 
 UQ_Results *
 SimCenterUQInputSurrogate::getResults(void) {
-    qDebug() << "RETURNED SimCenterUQRESULTSSURROGATE";
-    return new SimCenterUQResultsSurrogate(RandomVariablesContainer::getInstance());
+    return new SimCenterUQResultsSurrogate();
 }
 
 void
